@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stellar Voyage - Interactive Universe Dictionary & Map</title>
+    <!-- Tailwind CSS for cosmic styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for premium cosmic typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons for clean aesthetic UI icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #02000d;
+            overflow-x: hidden;
+        }
+        .font-cosmic {
+            font-family: 'Cinzel', serif;
+        }
+        /* Custom scrollbar to match deep space theme */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #030114;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e1b4b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4338ca;
+        }
+        /* Glassmorphism utility classes */
+        .glass-panel {
+            background: rgba(4, 2, 20, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(147, 51, 234, 0.2);
+        }
+        .glass-panel-heavy {
+            background: rgba(2, 1, 10, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        /* Glowing neon shadows */
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
+        }
+        .glow-purple {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.25);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+        }
+        /* 3D Flip Card Effect */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .card-inner {
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .card-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        /* Map scanning circular grid simulation */
+        .radar-sweep {
+            background: conic-gradient(from 0deg at 50% 50%, rgba(147, 51, 234, 0.15) 0deg, rgba(6, 182, 212, 0.05) 180deg, transparent 360deg);
+            animation: sweep 8s linear infinite;
+        }
+        @keyframes sweep {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col relative antialiased selection:bg-purple-500/30 selection:text-cyan-200">
+
+    <!-- Interactive Background Starfield Canvas with Warp capabilities -->
+    <canvas id="starfield" class="absolute inset-0 w-full h-full -z-10 pointer-events-none"></canvas>
+    <div class="absolute inset-0 bg-gradient-to-b from-[#02000d]/40 via-[#0a0024]/20 to-[#02000d]/40 -z-10 pointer-events-none"></div>
+
+    <!-- Main App Navigation -->
+    <header class="sticky top-0 z-40 w-full glass-panel border-b border-indigo-500/20 px-4 py-3 transition-all duration-300">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <!-- App Branding -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('home')">
+                <div class="relative w-10 h-10 flex items-center justify-center rounded-full bg-indigo-950/80 border border-cyan-400/50 glow-cyan">
+                    <i data-lucide="orbit" class="w-5 h-5 text-cyan-400 animate-spin" style="animation-duration: 20s;"></i>
+                </div>
+                <div>
+                    <h1 class="font-cosmic text-xl md:text-2xl font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-indigo-200 to-purple-400">STELLAR VOYAGE</h1>
+                    <p class="text-[9px] tracking-widest uppercase text-cyan-300 font-semibold">The Interactive Cosmos Dictionary</p>
+                </div>
+            </div>
+
+            <!-- Primary Nav Controls -->
+            <nav class="flex items-center gap-2 md:gap-4 flex-wrap justify-center">
+                <button onclick="navigateTo('home')" id="nav-home" class="nav-btn px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 text-cyan-300 bg-indigo-950/60 border border-cyan-400/40 glow-cyan">
+                    <i data-lucide="compass" class="w-4 h-4"></i> Welcome
+                </button>
+                <button onclick="navigateTo('map')" id="nav-map" class="nav-btn px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 text-slate-300 hover:text-cyan-200 hover:bg-indigo-950/40">
+                    <i data-lucide="map" class="w-4 h-4"></i> Space Map
+                </button>
+                <button onclick="navigateTo('flashcards')" id="nav-flashcards" class="nav-btn px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 text-slate-300 hover:text-cyan-200 hover:bg-indigo-950/40">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Study Cards
+                </button>
+                <button onclick="navigateTo('quiz')" id="nav-quiz" class="nav-btn px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 text-slate-300 hover:text-cyan-200 hover:bg-indigo-950/40">
+                    <i data-lucide="award" class="w-4 h-4"></i> Space Trial
+                </button>
+                <button onclick="navigateTo('favorites')" id="nav-favorites" class="nav-btn px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 text-slate-300 hover:text-cyan-200 hover:bg-indigo-950/40 relative">
+                    <i data-lucide="star" class="w-4 h-4"></i> Coordinates
+                    <span id="fav-badge" class="absolute -top-1.5 -right-1.5 bg-purple-500 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold hidden">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- App Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 md:py-10 flex flex-col justify-start relative z-10">
+
+        <!-- VIEW 1: Home / Welcome Overview (Cosmos dynamic widget inside) -->
+        <div id="view-home" class="view-section space-y-8 animate-fadeIn">
+            <div class="glass-panel p-6 md:p-10 rounded-3xl relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-8 glow-purple">
+                <div class="space-y-4 max-w-xl text-center lg:text-left flex-grow">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/15 border border-purple-500/30 text-purple-300 animate-pulse">
+                        <i data-lucide="orbit" class="w-3.5 h-3.5 animate-spin" style="animation-duration: 8s;"></i> Spatial Coordinates Aligned
+                    </span>
+                    
+                    <h2 class="font-cosmic text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-200 to-purple-400">Embark on Your Stellar Odyssey</h2>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        Navigate the boundaries of space and time. Master the absolute physical building blocks of our universe—from planetary winds to supermassive space anomalies.
+                    </p>
+
+                    <!-- Dynamic Cosmos Definition Widget -->
+                    <div class="space-y-3 bg-slate-950/60 border border-cyan-500/20 p-5 rounded-2xl relative overflow-hidden text-left">
+                        <h3 class="font-cosmic text-base font-black text-cyan-300 tracking-widest flex items-center gap-2">
+                            <i data-lucide="globe" class="w-4.5 h-4.5 text-purple-400 animate-pulse"></i> COSMOLOGY PERSPECTIVES
+                        </h3>
+                        
+                        <div class="h-28 md:h-20 flex items-center">
+                            <p id="dynamic-cosmos-text" class="text-slate-200 text-sm leading-relaxed transition-opacity duration-300 opacity-100 italic">
+                                "The Cosmos is the universe regarded as a complex, orderly, and harmonious system, where the macrocosm of the stars reflects the microcosm of human life."
+                            </p>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-purple-500/10">
+                            <span id="cosmos-perspective-label" class="text-[9px] uppercase tracking-wider text-purple-400 font-bold">Scientific Reality</span>
+                            <button onclick="rotateCosmicPerspective()" class="px-3 py-1.5 rounded-lg bg-indigo-950 border border-purple-400/30 text-[10px] text-cyan-300 font-bold hover:bg-indigo-900 transition-all flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Shift Perspective
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap gap-3 justify-center lg:justify-start">
+                        <button onclick="navigateTo('map')" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-500 text-slate-950 font-bold text-sm tracking-wider hover:scale-105 transition-all duration-300 shadow-lg shadow-cyan-500/25 cursor-pointer flex items-center gap-1.5">
+                            <i data-lucide="map" class="w-4 h-4"></i> PILOT VOYAGE MAP
+                        </button>
+                        <button onclick="navigateTo('flashcards')" class="px-5 py-2.5 rounded-xl bg-indigo-950 border border-purple-500/30 text-slate-100 font-semibold text-sm tracking-wider hover:scale-105 transition-all duration-300 cursor-pointer">
+                            STUDY ANOMALIES
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="relative w-48 h-48 md:w-56 md:h-56 flex items-center justify-center shrink-0">
+                    <!-- Mystical Astro Ornament -->
+                    <div class="absolute inset-0 border-2 border-dashed border-cyan-400/20 rounded-full animate-spin" style="animation-duration: 25s;"></div>
+                    <div class="absolute inset-4 border border-purple-500/30 rounded-full animate-spin" style="animation-duration: 15s; animation-direction: reverse;"></div>
+                    <div class="absolute inset-10 bg-indigo-950/50 backdrop-blur-md rounded-full border border-cyan-400/30 flex items-center justify-center glow-cyan">
+                        <i data-lucide="telescope" class="w-16 h-16 text-cyan-300"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Welcome page stats/index highlights cards (CLICKABLE DIRECT ACCESS PORTALS) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 1. Space Map Quick Access -->
+                <div onclick="navigateTo('map')" class="glass-panel p-6 rounded-2xl text-center space-y-2 cursor-pointer transition-all duration-300 hover:scale-[1.03] hover:border-cyan-400/40 hover:bg-slate-900/40 active:scale-95 group glow-purple hover:glow-cyan">
+                    <div class="relative w-12 h-12 mx-auto mb-2 flex items-center justify-center rounded-full bg-indigo-950/80 border border-indigo-500/10 group-hover:border-cyan-400/40 transition-all duration-300">
+                        <i data-lucide="map-pin" class="w-6 h-6 text-cyan-300 group-hover:scale-110 transition-transform"></i>
+                    </div>
+                    <h4 class="font-cosmic text-lg font-bold text-white group-hover:text-cyan-300 transition-colors">Interactive Space Map</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">Chart 20 major cosmic anomalies. Point and jump to stars and regions across the universe with telemetry feedback.</p>
+                    <div class="pt-3 text-[10px] font-bold tracking-widest text-cyan-400/60 group-hover:text-cyan-400 uppercase flex items-center justify-center gap-1 transition-colors">
+                        Launch Radar Map <i data-lucide="arrow-right" class="w-3 h-3 transform group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </div>
+
+                <!-- 2. Study Cards Quick Access -->
+                <div onclick="navigateTo('flashcards')" class="glass-panel p-6 rounded-2xl text-center space-y-2 cursor-pointer transition-all duration-300 hover:scale-[1.03] hover:border-purple-400/40 hover:bg-slate-900/40 active:scale-95 group glow-purple hover:glow-cyan">
+                    <div class="relative w-12 h-12 mx-auto mb-2 flex items-center justify-center rounded-full bg-indigo-950/80 border border-indigo-500/10 group-hover:border-purple-400/40 transition-all duration-300">
+                        <i data-lucide="layers" class="w-6 h-6 text-purple-400 group-hover:scale-110 transition-transform"></i>
+                    </div>
+                    <h4 class="font-cosmic text-lg font-bold text-white group-hover:text-purple-300 transition-colors">Stellar Flashcards</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">Revise key astrophysical structures using active recall. Shuffle the system, save elements, and master the quiz.</p>
+                    <div class="pt-3 text-[10px] font-bold tracking-widest text-purple-400/60 group-hover:text-purple-300 uppercase flex items-center justify-center gap-1 transition-colors">
+                        Revise Concepts <i data-lucide="arrow-right" class="w-3 h-3 transform group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </div>
+
+                <!-- 3. Space Trial Quick Access -->
+                <div onclick="navigateTo('quiz')" class="glass-panel p-6 rounded-2xl text-center space-y-2 cursor-pointer transition-all duration-300 hover:scale-[1.03] hover:border-cyan-400/40 hover:bg-slate-900/40 active:scale-95 group glow-purple hover:glow-cyan">
+                    <div class="relative w-12 h-12 mx-auto mb-2 flex items-center justify-center rounded-full bg-indigo-950/80 border border-indigo-500/10 group-hover:border-cyan-400/40 transition-all duration-300">
+                        <i data-lucide="award" class="w-6 h-6 text-emerald-400 group-hover:scale-110 transition-transform"></i>
+                    </div>
+                    <h4 class="font-cosmic text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">Space Trials</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">Test your scientific intuition against our dynamic 10-question quiz engine. Climb from Cadet to Grand Cosmologist.</p>
+                    <div class="pt-3 text-[10px] font-bold tracking-widest text-emerald-400/60 group-hover:text-emerald-300 uppercase flex items-center justify-center gap-1 transition-colors">
+                        Begin Trial <i data-lucide="arrow-right" class="w-3 h-3 transform group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- VIEW 2: Interactive Cosmos Exploration Map (COCKPIT DASHBOARD) -->
+        <div id="view-map" class="view-section space-y-6 animate-fadeIn hidden">
+            <div class="text-center max-w-xl mx-auto space-y-1">
+                <h2 class="font-cosmic text-2xl md:text-3xl font-black text-white tracking-widest">COSMIC NAVIGATION MAP</h2>
+                <p class="text-slate-300 text-xs">Pilot through space. Click on any coordinates on the star radar on the left, trigger Hyperdrive jump-speed, and fetch telemetry on the right.</p>
+            </div>
+
+            <!-- Cockpit Map Container -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                
+                <!-- COCKPIT CONTROL: Search, Categories & Radar (L-Side covers 7 cols) -->
+                <div class="lg:col-span-7 glass-panel p-4 md:p-6 rounded-3xl flex flex-col justify-between space-y-4 relative overflow-hidden border-cyan-400/20">
+                    
+                    <div class="space-y-3 z-10">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-1">
+                                <i data-lucide="search" class="w-3.5 h-3.5"></i> Telemetry Search
+                            </span>
+                            <span id="map-items-count" class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">20 Coordinates Active</span>
+                        </div>
+                        
+                        <!-- Search input -->
+                        <div class="relative">
+                            <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                            <input type="text" id="map-search-input" oninput="filterMapNodes()" placeholder="Search cosmic bodies or phenomena..." class="w-full bg-slate-950/80 border border-cyan-500/30 rounded-xl pl-10 pr-8 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-cyan-400/50 focus:border-cyan-400/50 text-xs">
+                            <button id="map-clear-search" onclick="clearMapSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors hidden">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Category buttons row -->
+                        <div class="flex gap-1 overflow-x-auto pb-1 text-[10px] scrollbar-none" id="map-categories-strip">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- RADAR CANVAS BOX: Concentric Rings & Interactive Coordinate Nodes -->
+                    <div class="relative w-full h-[320px] bg-slate-950/40 rounded-2xl border border-indigo-500/20 overflow-hidden flex items-center justify-center glow-blue">
+                        <!-- Radar Sweep Animation background overlay -->
+                        <div class="absolute inset-0 radar-sweep rounded-2xl pointer-events-none"></div>
+                        
+                        <!-- Decorative Concentric Rings -->
+                        <div class="absolute w-11/12 h-11/12 border border-indigo-500/10 rounded-full pointer-events-none"></div>
+                        <div class="absolute w-8/12 h-8/12 border border-indigo-500/15 rounded-full pointer-events-none"></div>
+                        <div class="absolute w-5/12 h-5/12 border border-indigo-500/20 rounded-full pointer-events-none border-dashed"></div>
+                        <div class="absolute w-2/12 h-2/12 border border-cyan-400/25 rounded-full pointer-events-none"></div>
+                        
+                        <!-- Radar Crosshairs -->
+                        <div class="absolute w-full h-[1px] bg-indigo-500/10 pointer-events-none"></div>
+                        <div class="absolute h-full w-[1px] bg-indigo-500/10 pointer-events-none"></div>
+
+                        <!-- Outer compass markings -->
+                        <div class="absolute top-2 left-1/2 -translate-x-1/2 text-[8px] font-bold text-cyan-400 uppercase tracking-widest pointer-events-none">000° STN</div>
+                        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 text-[8px] font-bold text-cyan-400 uppercase tracking-widest pointer-events-none">180° STS</div>
+                        <div class="absolute right-2 top-1/2 -translate-y-1/2 text-[8px] font-bold text-cyan-400 uppercase tracking-widest pointer-events-none">090° STE</div>
+                        <div class="absolute left-2 top-1/2 -translate-y-1/2 text-[8px] font-bold text-cyan-400 uppercase tracking-widest pointer-events-none">270° STW</div>
+
+                        <!-- Coordinates container mapping absolute nodes -->
+                        <div id="radar-nodes-container" class="absolute inset-0 w-full h-full">
+                            <!-- Dynamically mapped glowing star nodes -->
+                        </div>
+                    </div>
+
+                    <!-- Selected Coordinate Index Bar -->
+                    <div class="bg-indigo-950/40 border border-indigo-500/20 px-3 py-2 rounded-xl text-[10px] text-slate-400 font-bold flex justify-between items-center">
+                        <span class="flex items-center gap-1 text-cyan-300">
+                            <i data-lucide="radio" class="w-3.5 h-3.5 animate-pulse"></i> COORDINATE SECTOR MATRIX
+                        </span>
+                        <span>SCANS ALIGNED: 20/20</span>
+                    </div>
+                </div>
+
+                <!-- COCKPIT MONITOR: Detailed Telemetry Sheet (R-Side covers 5 cols) -->
+                <div class="lg:col-span-5 glass-panel-heavy p-6 md:p-8 rounded-3xl border-cyan-500/30 flex flex-col justify-between min-h-[420px] relative overflow-hidden" id="map-telemetry-monitor">
+                    <!-- Corner neon frames -->
+                    <div class="absolute top-4 left-4 w-4 h-4 border-t-2 border-l-2 border-cyan-400"></div>
+                    <div class="absolute top-4 right-4 w-4 h-4 border-t-2 border-r-2 border-cyan-400"></div>
+                    <div class="absolute bottom-4 left-4 w-4 h-4 border-b-2 border-l-2 border-cyan-400"></div>
+                    <div class="absolute bottom-4 right-4 w-4 h-4 border-b-2 border-r-2 border-cyan-400"></div>
+
+                    <!-- Warp/Hyperdrive Banner screen -->
+                    <div id="hyperdrive-warp-overlay" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center space-y-4 z-20 opacity-0 pointer-events-none transition-all duration-300">
+                        <div class="relative w-24 h-24 flex items-center justify-center">
+                            <div class="absolute inset-0 border-2 border-cyan-400/40 rounded-full animate-spin" style="animation-duration: 2s;"></div>
+                            <div class="absolute inset-2 border-t border-b border-purple-500 rounded-full animate-spin" style="animation-duration: 0.8s; animation-direction: reverse;"></div>
+                            <i data-lucide="zap" class="w-10 h-10 text-cyan-300 animate-bounce"></i>
+                        </div>
+                        <div class="text-center">
+                            <h3 class="font-cosmic text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-purple-400">HYPERDRIVE ENGAGED</h3>
+                            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest animate-pulse">WARPING TO TARGET VECTOR...</p>
+                        </div>
+                    </div>
+
+                    <div id="map-telemetry-container" class="space-y-6 flex-grow flex flex-col justify-center">
+                        <!-- Initial state before click -->
+                        <div class="text-center py-12 space-y-4 my-auto">
+                            <div class="w-16 h-16 mx-auto rounded-full bg-slate-950/60 border border-cyan-400/30 flex items-center justify-center animate-pulse">
+                                <i data-lucide="radio" class="w-8 h-8 text-cyan-300"></i>
+                            </div>
+                            <div class="space-y-2">
+                                <h3 class="font-cosmic text-xl font-bold text-cyan-300">Engage Map Scans</h3>
+                                <p class="text-xs text-slate-400 max-w-xs mx-auto">Click any glowing coordinate node on the radar grid to load hyperdrive jump sequence and telemetry scans.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer telemetry indicators -->
+                    <div class="pt-4 border-t border-indigo-500/10 mt-4 flex items-center justify-between text-[9px] font-bold uppercase tracking-widest text-slate-500">
+                        <span>Telemetry Node ID: <span id="map-node-id" class="text-cyan-400">UNRESOLVED</span></span>
+                        <span>STATUS: OK</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- VIEW 3: Interactive Flashcards -->
+        <div id="view-flashcards" class="view-section space-y-8 animate-fadeIn hidden">
+            <div class="text-center max-w-xl mx-auto space-y-2">
+                <h2 class="font-cosmic text-2xl md:text-3xl font-black text-white tracking-widest">COSMOS STUDY CARDS</h2>
+                <p class="text-slate-300 text-sm">Boost retention of complex astronomical physics. Formulate your theory, then flip the card over to confirm the scientific standard!</p>
+            </div>
+
+            <div class="max-w-xl mx-auto space-y-6">
+                <!-- Configurator deck options -->
+                <div class="flex items-center justify-between bg-indigo-950/40 border border-purple-500/20 rounded-xl px-4 py-2 text-xs">
+                    <span id="flashcard-deck-indicator" class="font-semibold text-cyan-300 uppercase tracking-wider">ALL CONCEPTS DECK</span>
+                    <button onclick="shuffleFlashcards()" class="flex items-center gap-1 hover:text-cyan-400 transition-all font-semibold cursor-pointer">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Shuffle Deck
+                    </button>
+                </div>
+
+                <!-- Perspective Container for Flipping Card -->
+                <div class="perspective-1000 w-full h-[400px] md:h-[450px] relative cursor-pointer" onclick="flipFlashcard()">
+                    <div id="flashcard-inner" class="card-inner w-full h-full relative duration-500">
+                        <!-- Front Card Face with Astro Visual Image -->
+                        <div class="card-front absolute inset-0 glass-panel border-cyan-400/30 rounded-3xl p-6 flex flex-col justify-between items-center text-center glow-purple">
+                            <span class="text-xs font-bold uppercase tracking-widest text-cyan-400">TARGET CONCEPT</span>
+                            
+                            <!-- Immersive Space Image Container -->
+                            <div class="w-full h-40 md:h-52 relative rounded-2xl overflow-hidden border border-cyan-500/20 bg-slate-950 flex items-center justify-center">
+                                <div class="absolute inset-0 flex items-center justify-center text-[10px] text-cyan-500/30 tracking-widest uppercase animate-pulse">
+                                    <i data-lucide="image" class="w-5 h-5 mr-1"></i> Scan Alignment...
+                                </div>
+                                <img id="flashcard-front-image" src="" alt="Universe Target Concept" class="w-full h-full object-cover relative z-10 transition-opacity duration-500 opacity-0" onload="this.classList.remove('opacity-0')">
+                            </div>
+
+                            <div class="space-y-2 mt-2">
+                                <h3 id="flashcard-front-term" class="font-cosmic text-2xl md:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-white via-cyan-300 to-purple-400 tracking-wide">
+                                    Black Hole
+                                </h3>
+                                <span id="flashcard-front-category" class="inline-block px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-950 border border-cyan-500/30 text-cyan-300">
+                                    Cosmic Phenomena
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-1 text-xs text-cyan-400/70 font-semibold uppercase tracking-widest animate-pulse mt-1">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tap to Reveal Telemetry
+                            </div>
+                        </div>
+
+                        <!-- Back Card Face -->
+                        <div class="card-back absolute inset-0 glass-panel-heavy border-purple-500/40 rounded-3xl p-8 flex flex-col justify-between items-center text-center glow-purple">
+                            <span class="text-xs font-bold uppercase tracking-widest text-purple-400">DEFINED EXPLANATION</span>
+                            <div class="my-auto space-y-4">
+                                <p id="flashcard-back-definition" class="text-slate-200 text-sm md:text-base leading-relaxed max-h-48 overflow-y-auto px-2">
+                                    A region of spacetime where gravity is so strong that nothing, not even light, can escape.
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1 text-xs text-purple-400 font-semibold uppercase tracking-widest">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Tap to View Front
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Nav / Control Deck -->
+                <div class="flex items-center justify-between bg-slate-900/40 border border-indigo-500/20 rounded-2xl p-4 gap-4 shadow-lg">
+                    <button onclick="navigateFlashcard(-1)" class="flex items-center justify-center w-12 h-12 rounded-xl bg-slate-950 border border-cyan-500/20 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-all cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-6 h-6"></i>
+                    </button>
+
+                    <div class="text-center">
+                        <span id="flashcard-progress-text" class="text-sm font-semibold text-slate-300">
+                            1 / 20
+                        </span>
+                        <!-- Progress bar tracker -->
+                        <div class="w-24 bg-slate-800 h-1.5 rounded-full mt-1.5 overflow-hidden mx-auto">
+                            <div id="flashcard-progress-bar" class="bg-gradient-to-r from-cyan-400 to-purple-500 h-full w-1/12 transition-all duration-300"></div>
+                        </div>
+                    </div>
+
+                    <button onclick="navigateFlashcard(1)" class="flex items-center justify-center w-12 h-12 rounded-xl bg-slate-950 border border-cyan-500/20 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-all cursor-pointer">
+                        <i data-lucide="chevron-right" class="w-6 h-6"></i>
+                    </button>
+                </div>
+
+                <!-- Auxiliary Buttons -->
+                <div class="flex items-center justify-center gap-4 pt-2">
+                    <button id="flashcard-fav-btn" onclick="toggleFavoriteCurrentFlashcard()" class="px-4 py-2 rounded-xl border border-indigo-500/20 text-slate-300 hover:text-cyan-300 hover:bg-slate-950/40 transition-all text-xs font-semibold flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="star" class="w-4 h-4"></i> Lock Coordinate
+                    </button>
+                    <button onclick="toggleFlippedClassDirect()" class="px-4 py-2 rounded-xl border border-indigo-500/20 text-slate-300 hover:text-cyan-300 hover:bg-slate-950/40 transition-all text-xs font-semibold flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Flip Card
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- VIEW 4: Cosmic Trivia Quiz -->
+        <div id="view-quiz" class="view-section space-y-8 animate-fadeIn hidden">
+            <!-- Quiz Start Panel -->
+            <div id="quiz-start-panel" class="max-w-xl mx-auto glass-panel border-purple-500/30 rounded-3xl p-8 text-center space-y-6 glow-purple">
+                <div class="w-20 h-20 rounded-full bg-slate-950 border border-cyan-400/50 flex items-center justify-center mx-auto glow-cyan">
+                    <i data-lucide="award" class="w-10 h-10 text-cyan-300"></i>
+                </div>
+                <div class="space-y-2">
+                    <h2 class="font-cosmic text-3xl font-bold tracking-widest text-cyan-300">Stellar Academy Trial</h2>
+                    <p class="text-slate-300 text-sm max-w-sm mx-auto">
+                        Verify your spatial training. We will generate 10 cosmic queries from our cosmological grid. Make the correct decisions to win the prestigious Grand Cosmologist rank!
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-indigo-950/30 border border-indigo-500/20 text-left space-y-3">
+                    <h4 class="font-bold text-xs text-cyan-300 uppercase tracking-widest flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4"></i> Cosmic Trial Directives
+                    </h4>
+                    <ul class="text-xs text-slate-400 space-y-1.5 list-disc list-inside">
+                        <li>Each pilot run comprises 10 randomized astrophysical questions.</li>
+                        <li>Identify the correct spatial term that corresponds to the given telemetry description.</li>
+                        <li><strong>Doble Attempt Allowed:</strong> Incorrect choices reveal a hint but deplete point value (+1.0 First choice, +0.5 Second choice).</li>
+                        <li>Integrated audio frequencies confirm choice telemetry.</li>
+                    </ul>
+                </div>
+
+                <button onclick="startQuiz()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-slate-950 font-extrabold text-base tracking-widest transition-all duration-300 glow-cyan hover:scale-[1.02] cursor-pointer">
+                    START SPACE ACADEMY TRIAL
+                </button>
+            </div>
+
+            <!-- Active Quiz Panel -->
+            <div id="quiz-active-panel" class="max-w-2xl mx-auto glass-panel border-cyan-400/20 rounded-3xl p-6 md:p-8 space-y-6 hidden">
+                <!-- Header Stats -->
+                <div class="flex items-center justify-between border-b border-indigo-500/20 pb-4">
+                    <div class="space-y-1">
+                        <span id="quiz-question-counter" class="text-xs font-bold uppercase tracking-wider text-cyan-300">QUESTION 1 OF 10</span>
+                        <h4 class="font-cosmic text-lg font-bold text-white">Coordinate Classification Scan</h4>
+                    </div>
+                    <div class="flex items-center gap-2 bg-indigo-950/80 border border-purple-500/30 rounded-xl px-3 py-1.5">
+                        <i data-lucide="award" class="w-4 h-4 text-cyan-400 fill-cyan-400"></i>
+                        <span id="quiz-score" class="text-sm font-bold text-cyan-300">Score: 0</span>
+                    </div>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-950 h-2 rounded-full overflow-hidden">
+                    <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all duration-300" style="width: 10%;"></div>
+                </div>
+
+                <!-- Question Prompt -->
+                <div class="space-y-3 bg-slate-950/60 p-5 rounded-2xl border border-indigo-500/10">
+                    <span class="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">TELEMETRY DATA</span>
+                    <p id="quiz-definition-prompt" class="text-slate-100 text-base md:text-lg leading-relaxed font-medium">
+                        "The boundary surrounding a black hole beyond which no information or matter can escape."
+                    </p>
+                </div>
+
+                <!-- Options Grid -->
+                <div id="quiz-options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Dynamic option buttons go here -->
+                </div>
+
+                <!-- Answer Feedback Banner -->
+                <div id="quiz-feedback-banner" class="hidden p-4 rounded-xl text-center font-semibold text-sm transition-all animate-bounce">
+                    Feedback Message
+                </div>
+
+                <!-- Next Control Button -->
+                <div class="flex justify-end pt-2">
+                    <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="px-6 py-3 rounded-xl bg-purple-900 border border-purple-400/30 text-white font-bold text-sm tracking-wider hover:bg-purple-800 transition-all duration-300 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2 cursor-pointer" disabled>
+                        Next Vector <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz Results Panel -->
+            <div id="quiz-results-panel" class="max-w-xl mx-auto glass-panel-heavy border-cyan-400/30 rounded-3xl p-8 text-center space-y-6 hidden animate-fadeIn">
+                <div class="relative w-32 h-32 mx-auto flex items-center justify-center">
+                    <div class="absolute inset-0 border-2 border-cyan-400/40 rounded-full animate-spin" style="animation-duration: 30s;"></div>
+                    <div class="absolute inset-2 border border-dashed border-purple-500/40 rounded-full"></div>
+                    <div class="absolute inset-4 bg-slate-950 rounded-full flex items-center justify-center border border-cyan-400/30 glow-cyan">
+                        <span id="quiz-final-score-percent" class="font-cosmic text-3xl font-black text-cyan-300">100%</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <h2 class="font-cosmic text-2xl font-black text-white uppercase tracking-widest">TRIAL CONCLUDED</h2>
+                    <h3 id="quiz-rank" class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-purple-300 to-indigo-500">Grand Cosmologist</h3>
+                    <p id="quiz-eval-message" class="text-slate-300 text-sm max-w-sm mx-auto leading-relaxed">
+                        Incredible! Your celestial calculations are perfectly aligned. The paths of the stars are yours to pilot.
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-indigo-950/40 border border-purple-500/10 grid grid-cols-2 gap-4 divide-x divide-indigo-500/20">
+                    <div>
+                        <span class="block text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Net Score</span>
+                        <span id="quiz-correct-count" class="text-xl font-extrabold text-cyan-400">10 / 10</span>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] text-slate-400 uppercase tracking-widest font-semibold">Pilot Rank</span>
+                        <span id="quiz-stars-earned" class="text-xl font-extrabold text-purple-400">★★★★★</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="startQuiz()" class="flex-grow py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-cyan-600 text-slate-950 font-bold text-sm tracking-wider hover:opacity-95 transition-all glow-cyan cursor-pointer">
+                        RESET TRIAL RUN
+                    </button>
+                    <button onclick="navigateTo('home')" class="flex-grow py-3 rounded-xl bg-slate-950 border border-purple-500/30 hover:border-cyan-400/30 text-white font-bold text-sm tracking-wider hover:bg-slate-900 transition-all cursor-pointer">
+                        RETURN TO BRIDGE
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- VIEW 5: Locked Coordinates / Favorites Board -->
+        <div id="view-favorites" class="view-section space-y-8 animate-fadeIn hidden">
+            <div class="text-center max-w-xl mx-auto space-y-2">
+                <h2 class="font-cosmic text-2xl md:text-3xl font-black text-white tracking-widest">SAVED COORDINATES</h2>
+                <p class="text-slate-300 text-sm">Lock unique astronomical coordinates or space anomalies here to isolate them for focused study or rapid telemetry access.</p>
+            </div>
+
+            <!-- Favorites content display -->
+            <div class="space-y-6">
+                <div class="flex items-center justify-between border-b border-indigo-500/20 pb-4">
+                    <span id="favs-counter-text" class="text-sm font-semibold text-cyan-300 uppercase tracking-wider">0 Locked Coordinates</span>
+                    <div class="flex gap-2">
+                        <button onclick="startFavoritesFlashcardDeck()" id="btn-fav-deck" class="px-4 py-2 rounded-xl bg-purple-600/50 hover:bg-purple-600 border border-purple-400/30 text-white font-semibold text-xs tracking-wider transition-all disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                            STUDY LOCKED DECK
+                        </button>
+                        <button onclick="clearAllFavorites()" class="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/20 text-rose-300 hover:text-rose-100 hover:bg-rose-950/20 text-xs font-semibold transition-all cursor-pointer">
+                            PURGE MATRIX
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Saved grid -->
+                <div id="favorites-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Dynamic favorites grid items -->
+                </div>
+
+                <!-- Empty Favorites View -->
+                <div id="favorites-empty-state" class="text-center py-16 space-y-4">
+                    <div class="w-16 h-16 mx-auto rounded-full bg-slate-950 border border-cyan-500/20 flex items-center justify-center">
+                        <i data-lucide="star" class="w-8 h-8 text-cyan-400"></i>
+                    </div>
+                    <p class="text-slate-300 text-lg">Your telemetry locker is vacant.</p>
+                    <p class="text-xs text-slate-400 max-w-xs mx-auto">Click the coordinate lock star button on any telemetry feed or flashcard to archive anomalies here.</p>
+                    <button onclick="navigateTo('map')" class="text-cyan-400 hover:underline font-semibold text-sm cursor-pointer">Map Nav Range</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-notif" class="fixed bottom-6 right-6 z-50 glass-panel-heavy border-cyan-400/30 px-5 py-3 rounded-2xl flex items-center gap-3 shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="w-8 h-8 rounded-full bg-cyan-500/15 border border-cyan-400 flex items-center justify-center">
+            <i data-lucide="sparkle" id="toast-icon" class="w-4 h-4 text-cyan-400"></i>
+        </div>
+        <div>
+            <p id="toast-message" class="text-xs font-bold text-slate-100">Quantum jump initiated!</p>
+        </div>
+    </div>
+
+    <!-- Dynamic Footer footer info -->
+    <footer class="mt-auto py-8 border-t border-indigo-500/10 text-center text-xs text-slate-500 glass-panel relative z-10">
+        <div class="max-w-7xl mx-auto px-4 space-y-2">
+            <p class="tracking-wider uppercase font-semibold text-slate-400 font-cosmic">Stellar Voyage • Space Exploration Portal</p>
+            <p>© 2026 Cosmic Academy of Sciences. Built for the deep space navigation initiative.</p>
+        </div>
+    </footer>
+
+    <!-- STAGE CONTROLLERS AND LOGICAL ENGINE -->
+    <script>
+        // EXACTLY 20 fundamental high-fidelity scientific universe/cosmological terms with high definition space image links
+        const vocabularyData = [
+            { 
+                term: "Solar Wind", 
+                definition: "A continuous stream of charged particles (mostly protons and electrons) ejected outward in all directions from the Sun's coronal atmosphere.", 
+                category: "Solar System", 
+                insights: "Generates spectacular planetary auroras when colliding with terrestrial magnetospheres and is key to understanding comet tail dynamics.", 
+                x: 25, 
+                y: 35,
+                img: "https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Nebula", 
+                definition: "An immense interstellar cloud of gas, plasma, and dust. Serving as stellar nurseries where material collapses under gravity to form stars.", 
+                category: "Solar System", 
+                insights: "Major examples include the Orion and Eagle Nebulae. They contain raw matter for building brand new solar systems.", 
+                x: 45, 
+                y: 15,
+                img: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Asteroid Belt", 
+                definition: "A flat circumstellar disc of rocky, icy debris located in the orbital gap between Mars and Jupiter, which never coalesced into a planet.", 
+                category: "Solar System", 
+                insights: "Represents crucial relic material from the earliest moments of protoplanetary dust formation in the young solar system.", 
+                x: 30, 
+                y: 65,
+                img: "https://images.unsplash.com/photo-1590907047706-ee9c08af3189?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Exosphere", 
+                definition: "The ultra-thin outermost planetary atmospheric tier, where gravity is extremely weak and individual atoms can freely escape to deep space.", 
+                category: "Solar System", 
+                insights: "A fragile layer acting as the direct physical interface between gravity-held gases and the raw solar radiation wind.", 
+                x: 15, 
+                y: 50,
+                img: "https://images.unsplash.com/photo-1614730321146-b6fa6a46bcb4?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Light-Year", 
+                definition: "The total distance that a beam of light travels through a vacuum in one Julian year—roughly 9.46 trillion kilometers (5.88 trillion miles).", 
+                category: "Solar System", 
+                insights: "A foundational unit of cosmic scale measurement. Looking across light years is looking back in temporal history.", 
+                x: 22, 
+                y: 80,
+                img: "https://images.unsplash.com/photo-1506318137071-a8e063b4bec0?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Red Giant", 
+                definition: "A giant star late in stellar evolution with depleted core hydrogen, causing the outer atmosphere to expand massively and cool, radiating red light.", 
+                category: "Stellar Evolution", 
+                insights: "The eventual fate of our Sun in roughly 5 billion years, when it expands out to engulf Mercury, Venus, and possibly Earth.", 
+                x: 40, 
+                y: 30,
+                img: "https://images.unsplash.com/photo-1614313913007-2b4ae8ce32d6?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Supernova", 
+                definition: "A catastrophic thermonuclear or gravitational stellar explosion, representing the violent and brilliant death of a high-mass star.", 
+                category: "Stellar Evolution", 
+                insights: "The primary source of heavy elements (gold, uranium, iron) throughout the cosmos, scattering critical raw materials across galaxies.", 
+                x: 55, 
+                y: 35,
+                img: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Neutron Star", 
+                definition: "An extremely dense stellar remnant created from the collapsed core of a supergiant star. A single teaspoon would weigh billions of tons.", 
+                category: "Stellar Evolution", 
+                insights: "So dense that its gravity forces protons and electrons to fuse together, leaving a hyper-compressed sphere of pure neutrons.", 
+                x: 60, 
+                y: 55,
+                img: "https://images.unsplash.com/photo-1502134249126-9f3755a50d78?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Pulsar", 
+                definition: "A highly magnetized, ultra-rapidly spinning neutron star that beams intense streams of electromagnetic radiation from its magnetic poles.", 
+                category: "Stellar Evolution", 
+                insights: "Because of their rotation alignment, they sweep like cosmic lighthouses. Their high-regularity ticks act as clock arrays for deep space.", 
+                x: 50, 
+                y: 70,
+                img: "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Black Hole", 
+                definition: "An region in spacetime exhibiting such extreme gravity that no particles—or even electromagnetic waves like light—can escape.", 
+                category: "Cosmic Phenomena", 
+                insights: "Formed by massive collapsed cores. Governed by extreme relativity laws where general physics models begin to break.", 
+                x: 65, 
+                y: 22,
+                img: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Event Horizon", 
+                definition: "The definitive mathematical boundary surrounding a black hole. Once passed, the escape velocity strictly exceeds the speed of light.", 
+                category: "Cosmic Phenomena", 
+                insights: "The physical point of no return. Any matter traversing the event horizon is forever lost to the inner singularity.", 
+                x: 75, 
+                y: 45,
+                img: "https://images.unsplash.com/photo-1570280406792-bf47ee2d22cc?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Singularity", 
+                definition: "The infinite-density center of a black hole where spacetime curvature is infinite and all conventional laws of physics collapse.", 
+                category: "Cosmic Phenomena", 
+                insights: "A theoretical boundary point where space and time warp indefinitely. Unifying quantum mechanics and gravity is needed here.", 
+                x: 80, 
+                y: 65,
+                img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Gravitational Waves", 
+                definition: "Subtle ripples in the structural fabric of spacetime generated by violent, high-mass cosmological interactions like binary black hole mergers.", 
+                category: "Cosmic Phenomena", 
+                insights: "Predicted by Einstein in 1916 and directly detected by LIGO in 2015. They allow us to 'hear' the violent movements of the dark universe.", 
+                x: 70, 
+                y: 85,
+                img: "https://images.unsplash.com/photo-1543722530-d2c3201371e7?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Wormhole", 
+                definition: "A hypothetical topological bridge or throat connecting disparate, distant vectors of the coordinate spacetime continuum.", 
+                category: "Cosmic Phenomena", 
+                insights: "Derived from Einstein-Rosen equations. While theoretically possible on paper, their stability requires exotic negative-energy mass.", 
+                x: 85, 
+                y: 15,
+                img: "https://images.unsplash.com/photo-1539185441755-769473a23570?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Exoplanet", 
+                definition: "Any planetary body orbiting a stellar host located outside of our local Solar System's gravitational bounds.", 
+                category: "Deep Space", 
+                insights: "Discovered in thousands using transit photometers. Some occupy 'Goldilocks' habitable zones capable of supporting liquid oceans.", 
+                x: 48, 
+                y: 48,
+                img: "https://images.unsplash.com/photo-1614314107204-8f5c697841c9?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Galaxy", 
+                definition: "An immense gravitationally bound megastructure consisting of gas, stellar systems, interstellar dust grids, and massive pockets of dark matter.", 
+                category: "Deep Space", 
+                insights: "Varying in morphology from spiral to elliptical. Our home is the Milky Way Galaxy, which orbits the local group cluster.", 
+                x: 92, 
+                y: 40,
+                img: "https://images.unsplash.com/photo-1538370965046-79c0d6907d47?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Quasar", 
+                definition: "An exceptionally luminous active galactic core fueled by a supermassive black hole consuming immense streams of surrounding gas.", 
+                category: "Deep Space", 
+                insights: "The brightest continuous beacons in the universe. They outshine entire host galaxies and are visible from billions of light-years away.", 
+                x: 88, 
+                y: 80,
+                img: "https://images.unsplash.com/photo-1444703686981-a3abbc4d4fe3?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Dark Matter", 
+                definition: "An elusive, invisible mass form that does not emit, absorb, or reflect light, yet accounts for roughly 85% of cosmic matter.", 
+                category: "Cosmological Horizon", 
+                insights: "Inferred strictly through its gravitational effects on rotating galaxies and light bending (gravitational lensing).", 
+                x: 95, 
+                y: 60,
+                img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Dark Energy", 
+                definition: "The mysterious, homogeneous force responsible for driving the accelerating expansion rate of the modern universe.", 
+                category: "Cosmological Horizon", 
+                insights: "Comprising roughly 68% of the mass-energy budget. Discovered in 1998 through deep Type Ia supernova redshift observations.", 
+                x: 98, 
+                y: 28,
+                img: "https://images.unsplash.com/photo-1516339901601-2e1b62dc0c45?auto=format&fit=crop&w=600&q=80"
+            },
+            { 
+                term: "Cosmic Microwave Background", 
+                definition: "Faint, uniform electromagnetic radiation filling all space—relic energy released 380,000 years after the Big Bang as hot plasma cooled.", 
+                category: "Cosmological Horizon", 
+                insights: "A pristine snapshot of the early baby universe, mapping minor density ripples that eventually condensed into the galaxies of today.", 
+                x: 96, 
+                y: 92,
+                img: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=600&q=80"
+            }
+        ];
+
+        // Dynamic Cosmos Perspectives
+        const cosmicPerspectives = [
+            {
+                label: "Scientific Reality",
+                text: "Spanning over 93 billion light-years in observable diameter, the cosmos is composed of dark energy, dark matter, and a tiny fraction of ordinary atomic matter, expanding at an accelerating rate governed by gravitational physics."
+            },
+            {
+                label: "Historical Physics",
+                text: "From Aristotle's homocentric spheres to Copernicus's sun-centered revolution and Hubble's expanding space, our mapping of the cosmos represents humanity's ongoing journey to understand gravity, time, and stellar evolution."
+            },
+            {
+                label: "Einsteinian Relativity",
+                text: "Space and time are not independent backdrops; they form a four-dimensional fabric called spacetime. Gravity is the physical warping of this fabric caused by the mass of stars, planets, and galaxies."
+            },
+            {
+                label: "Carl Sagan's Contemplation",
+                text: "The Cosmos is all that is or was or ever will be. Our feeblest contemplations of the Cosmos stir us—there is a tingling in the spine, a catch in the voice, a faint sensation, as of a distant memory, of falling from a height."
+            }
+        ];
+        let currentCosmosIndex = 0;
+
+        function rotateCosmicPerspective() {
+            const textElement = document.getElementById('dynamic-cosmos-text');
+            const labelElement = document.getElementById('cosmos-perspective-label');
+            
+            // Play space beacon tone
+            playChimeSound(600);
+
+            // Transition out
+            textElement.classList.remove('opacity-100');
+            textElement.classList.add('opacity-0');
+            
+            setTimeout(() => {
+                currentCosmosIndex = (currentCosmosIndex + 1) % cosmicPerspectives.length;
+                const current = cosmicPerspectives[currentCosmosIndex];
+                
+                textElement.innerText = `"${current.text}"`;
+                labelElement.innerText = current.label;
+                
+                // Transition in
+                textElement.classList.remove('opacity-0');
+                textElement.classList.add('opacity-100');
+            }, 300);
+        }
+
+        // Application State Management
+        let appState = {
+            currentView: 'home',
+            searchQuery: '',
+            selectedCategory: 'All',
+            favorites: [],
+            currentMapTerm: null, // Track currently selected target term on coordinates radar
+            currentFlashcardIndex: 0,
+            flashcardDeck: [...vocabularyData],
+            quiz: {
+                active: false,
+                questions: [],
+                currentQuestionIndex: 0,
+                score: 0,
+                selectedAnswer: null,
+                answered: false,
+                attempts: 0
+            }
+        };
+
+        // Canvas Cosmic background drawing logic
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        let speedMultiplier = 1; // Used during hyperdrive warp-speed animation
+        let isHyperdriving = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            const count = Math.min(Math.floor((canvas.width * canvas.height) / 3000), 300);
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.5 + 0.5,
+                    alpha: Math.random(),
+                    speed: 0.005 + Math.random() * 0.01,
+                    increasing: Math.random() > 0.5
+                });
+            }
+        }
+
+        function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            stars.forEach(star => {
+                ctx.beginPath();
+                
+                // If hyperdriving, draw warp lines stretching from center
+                if (isHyperdriving && speedMultiplier > 1.5) {
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+                    
+                    // Vector from center to star
+                    const dx = star.x - centerX;
+                    const dy = star.y - centerY;
+                    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    
+                    // Normalize and extend lines
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    
+                    ctx.moveTo(star.x, star.y);
+                    ctx.lineTo(star.x + nx * (speedMultiplier * 0.8), star.y + ny * (speedMultiplier * 0.8));
+                    ctx.strokeStyle = `rgba(186, 230, 253, ${star.alpha * (speedMultiplier / 50)})`;
+                    ctx.lineWidth = 1 + (speedMultiplier / 25);
+                    ctx.stroke();
+                } else {
+                    // Standard twinkle state
+                    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+                    ctx.fill();
+                }
+
+                // Normal coordinates movement/drift
+                if (isHyperdriving) {
+                    const centerX = canvas.width / 2;
+                    const centerY = canvas.height / 2;
+                    const dx = star.x - centerX;
+                    const dy = star.y - centerY;
+                    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    star.x += (dx / dist) * (speedMultiplier * 0.15);
+                    star.y += (dy / dist) * (speedMultiplier * 0.15);
+
+                    // Recycle wrapping stars
+                    if (star.x < 0 || star.x > canvas.width || star.y < 0 || star.y > canvas.height) {
+                        star.x = centerX + (Math.random() * 100 - 50);
+                        star.y = centerY + (Math.random() * 100 - 50);
+                    }
+                } else {
+                    // Slower natural drift
+                    star.x += 0.05;
+                    if (star.x > canvas.width) star.x = 0;
+                }
+
+                if (star.increasing) {
+                    star.alpha += star.speed;
+                    if (star.alpha >= 1) {
+                        star.alpha = 1;
+                        star.increasing = false;
+                    }
+                } else {
+                    star.alpha -= star.speed;
+                    if (star.alpha <= 0.1) {
+                        star.alpha = 0.1;
+                        star.increasing = true;
+                    }
+                }
+            });
+            requestAnimationFrame(drawStars);
+        }
+
+        // Trigger warp space hyperdrive animation
+        function triggerHyperdriveJump() {
+            if (isHyperdriving) return;
+            isHyperdriving = true;
+            
+            // Warp engine hum sweep
+            playWarpHumSound();
+
+            const overlay = document.getElementById('hyperdrive-warp-overlay');
+            overlay.classList.remove('pointer-events-none', 'opacity-0');
+            overlay.classList.add('opacity-100');
+
+            // Ramp speed multiplier up rapidly
+            let warpInterval = setInterval(() => {
+                if (speedMultiplier < 50) {
+                    speedMultiplier += 3;
+                } else {
+                    clearInterval(warpInterval);
+                    
+                    // Decelerate and land at coordinates
+                    setTimeout(() => {
+                        let slowdownInterval = setInterval(() => {
+                            if (speedMultiplier > 1) {
+                                speedMultiplier -= 4;
+                            } else {
+                                speedMultiplier = 1;
+                                isHyperdriving = false;
+                                clearInterval(slowdownInterval);
+                                overlay.classList.remove('opacity-100');
+                                overlay.classList.add('opacity-0', 'pointer-events-none');
+                            }
+                        }, 20);
+                    }, 500);
+                }
+            }, 10);
+        }
+
+        // On Load initialization
+        window.addEventListener('load', () => {
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            drawStars();
+
+            // Load saved locked coordinates from localStorage
+            const savedFavs = localStorage.getItem('stellar_favorites');
+            if (savedFavs) {
+                appState.favorites = JSON.parse(savedFavs);
+            }
+
+            // Build structural components
+            buildMapCategoryFilters();
+            renderRadarNodes();
+            updateFavBadge();
+            lucide.createIcons();
+        });
+
+        // App Navigation Switcher
+        function navigateTo(viewId) {
+            appState.currentView = viewId;
+            
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            // Show current target view
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+
+            // Update header navigation active states
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 text-slate-300 hover:text-cyan-200 hover:bg-indigo-950/40";
+            });
+
+            const activeBtn = document.getElementById(`nav-${viewId}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 flex items-center gap-2 text-cyan-300 bg-indigo-950/60 border border-cyan-400/40 glow-cyan";
+            }
+
+            // Trigger specific view initializers
+            if (viewId === 'flashcards') {
+                initFlashcardDeck();
+            } else if (viewId === 'favorites') {
+                renderFavorites();
+            } else if (viewId === 'quiz') {
+                resetQuizToStart();
+            } else if (viewId === 'map') {
+                buildMapCategoryFilters();
+                renderRadarNodes();
+            }
+
+            // Scroll top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Category configurations for Cosmos Map
+        function buildMapCategoryFilters() {
+            const categories = ["All", "Solar System", "Stellar Evolution", "Cosmic Phenomena", "Deep Space", "Cosmological Horizon"];
+            const filterContainer = document.getElementById('map-categories-strip');
+            if (!filterContainer) return;
+            filterContainer.innerHTML = '';
+
+            categories.forEach(cat => {
+                const button = document.createElement('button');
+                button.innerText = cat;
+                button.className = `px-2.5 py-1 rounded-lg border text-[10px] whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                    appState.selectedCategory === cat 
+                    ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300 shadow-sm' 
+                    : 'bg-slate-950/60 border-indigo-500/10 text-slate-400 hover:text-slate-200 hover:border-indigo-500/30'
+                }`;
+                button.onclick = () => selectMapCategory(cat);
+                filterContainer.appendChild(button);
+            });
+        }
+
+        function selectMapCategory(category) {
+            appState.selectedCategory = category;
+            buildMapCategoryFilters();
+            renderRadarNodes();
+        }
+
+        function getFilteredMapTerms() {
+            return vocabularyData.filter(item => {
+                const matchesCategory = appState.selectedCategory === 'All' || item.category === appState.selectedCategory;
+                
+                let matchesSearch = true;
+                if (appState.searchQuery) {
+                    const query = appState.searchQuery.toLowerCase();
+                    matchesSearch = item.term.toLowerCase().includes(query) || 
+                                    item.definition.toLowerCase().includes(query) ||
+                                    item.category.toLowerCase().includes(query);
+                }
+                return matchesCategory && matchesSearch;
+            });
+        }
+
+        function filterMapNodes() {
+            const inputVal = document.getElementById('map-search-input').value;
+            appState.searchQuery = inputVal;
+
+            // Toggle clear search button
+            const clearBtn = document.getElementById('map-clear-search');
+            if (appState.searchQuery) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            renderRadarNodes();
+        }
+
+        function clearMapSearch() {
+            document.getElementById('map-search-input').value = '';
+            document.getElementById('map-clear-search').classList.add('hidden');
+            appState.searchQuery = '';
+            renderRadarNodes();
+        }
+
+        // Render Coordinate Star Nodes on Radar Grid
+        function renderRadarNodes() {
+            const nodesContainer = document.getElementById('radar-nodes-container');
+            if (!nodesContainer) return;
+            nodesContainer.innerHTML = '';
+
+            const filteredData = getFilteredMapTerms();
+            document.getElementById('map-items-count').innerText = `${filteredData.length} Coordinates Found`;
+
+            filteredData.forEach(item => {
+                const isSelected = appState.currentMapTerm && appState.currentMapTerm.term === item.term;
+                const isFavorite = appState.favorites.includes(item.term);
+
+                // Create absolute position star node element
+                const starNode = document.createElement('button');
+                starNode.className = `absolute w-6 h-6 rounded-full -translate-x-1/2 -translate-y-1/2 flex items-center justify-center transition-all duration-300 hover:scale-125 focus:outline-none cursor-pointer group ${
+                    isSelected 
+                    ? 'z-30 scale-125' 
+                    : 'z-10'
+                }`;
+                
+                // Place nodes according to localized coordinate properties (x and y percent values)
+                starNode.style.left = `${item.x}%`;
+                starNode.style.top = `${item.y}%`;
+                starNode.onclick = () => selectMapNode(item);
+
+                starNode.innerHTML = `
+                    <span class="absolute w-2 h-2 rounded-full ${
+                        isSelected 
+                        ? 'bg-cyan-400 glow-cyan animate-ping' 
+                        : isFavorite 
+                        ? 'bg-purple-400 shadow-purple-500/80 shadow-md' 
+                        : 'bg-indigo-400 group-hover:bg-cyan-300'
+                    }"></span>
+                    <span class="absolute w-2 h-2 rounded-full ${
+                        isSelected 
+                        ? 'bg-cyan-400' 
+                        : isFavorite 
+                        ? 'bg-purple-500' 
+                        : 'bg-indigo-600'
+                    }"></span>
+                    
+                    <!-- Floating text tooltip label displayed on hover/selection -->
+                    <span class="absolute top-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-slate-950/90 border border-cyan-500/30 text-[8px] font-bold tracking-widest text-slate-300 px-1.5 py-0.5 rounded transition-opacity duration-200 pointer-events-none opacity-0 group-hover:opacity-100 ${
+                        isSelected ? 'opacity-100 border-cyan-400 text-cyan-300' : ''
+                    }">
+                        ${item.term}
+                    </span>
+                `;
+
+                nodesContainer.appendChild(starNode);
+            });
+        }
+
+        // Engage Hyperdrive warp and fetch target telemetry details
+        function selectMapNode(item) {
+            appState.currentMapTerm = item;
+            
+            // Re-render radar to refresh selection overlays
+            renderRadarNodes();
+
+            // Run physics coordinates hyperdrive warp sequence
+            triggerHyperdriveJump();
+
+            setTimeout(() => {
+                // Populate Cockpit Telemetry Screen
+                const container = document.getElementById('map-telemetry-container');
+                const isFav = appState.favorites.includes(item.term);
+
+                // Format Sector identification ID derived from coordinates
+                document.getElementById('map-node-id').innerText = `SEC-${item.x}${item.y}`;
+
+                container.innerHTML = `
+                    <div class="space-y-4 animate-fadeIn">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/20">${item.category}</span>
+                            <button onclick="toggleFavoriteMapNode('${item.term}')" class="text-slate-400 hover:text-cyan-400 transition-all p-1 hover:scale-110 cursor-pointer">
+                                <i data-lucide="star" class="w-5 h-5 ${isFav ? 'fill-purple-400 text-purple-400' : ''}"></i>
+                            </button>
+                        </div>
+
+                        <div class="space-y-1">
+                            <h3 class="font-cosmic text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-cyan-200 tracking-wider">
+                                ${item.term}
+                            </h3>
+                            <div class="h-0.5 w-16 bg-gradient-to-r from-cyan-400 to-transparent"></div>
+                        </div>
+
+                        <div class="space-y-4 text-left">
+                            <div class="space-y-1">
+                                <span class="text-[9px] font-bold text-cyan-400/80 uppercase tracking-widest block">RADAR DEFINITION SCAN</span>
+                                <p class="text-slate-100 text-sm leading-relaxed font-medium">
+                                    ${item.definition}
+                                </p>
+                            </div>
+
+                            <!-- Theoretical astrophysics insights block -->
+                            <div class="p-4 rounded-xl bg-slate-950/60 border border-purple-500/20 space-y-2 glow-purple">
+                                <span class="text-[9px] font-bold text-purple-400 uppercase tracking-widest block flex items-center gap-1">
+                                    <i data-lucide="telescope" class="w-3.5 h-3.5 animate-pulse"></i> Astrophysical Insights & Data
+                                </span>
+                                <p class="text-xs text-slate-400 leading-relaxed">
+                                    ${item.insights || "This cosmological phenomenon continues to challenge theories of physics, providing vital clues about the fundamental laws governing gravity, space, and stellar evolution."}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                lucide.createIcons();
+            }, 600); // Trigger telemetry data injection midway during hyperdrive overlay sequence
+        }
+
+        function toggleFavoriteMapNode(termName) {
+            const index = appState.favorites.indexOf(termName);
+            if (index > -1) {
+                appState.favorites.splice(index, 1);
+                showToast(`Purged "${termName}" from Saved Coordinates.`, 'star');
+            } else {
+                appState.favorites.push(termName);
+                showToast(`Locked coordinates for "${termName}"!`, 'star');
+            }
+
+            localStorage.setItem('stellar_favorites', JSON.stringify(appState.favorites));
+            updateFavBadge();
+            
+            // Re-render radar grid mapping
+            renderRadarNodes();
+
+            // Refresh telemetry values
+            const matchedItem = vocabularyData.find(v => v.term === termName);
+            if (matchedItem) {
+                selectMapNode(matchedItem);
+            }
+        }
+
+        // Pitch sweep synthesizer to emulate hyperdrive space sound
+        function playWarpHumSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                // Use low-frequency triangle waves to mimic warp engine hum
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(45, audioCtx.currentTime);
+                // Sweep pitch upwards to represent acceleration
+                osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.45);
+                osc.frequency.exponentialRampToValueAtTime(70, audioCtx.currentTime + 1.1);
+
+                gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.45);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.25);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.3);
+            } catch (err) {
+                // Ignore audio autoplay exceptions
+            }
+        }
+
+        function toggleFavorite(event, termName) {
+            if (event) event.stopPropagation();
+            
+            const index = appState.favorites.indexOf(termName);
+            if (index > -1) {
+                appState.favorites.splice(index, 1);
+                showToast(`Purged "${termName}" from Locked coordinates.`, 'star');
+            } else {
+                appState.favorites.push(termName);
+                showToast(`Locked coordinates for "${termName}"!`, 'star');
+            }
+
+            localStorage.setItem('stellar_favorites', JSON.stringify(appState.favorites));
+            updateFavBadge();
+
+            // Refresh current state views
+            if (appState.currentView === 'map') {
+                renderRadarNodes();
+            } else if (appState.currentView === 'favorites') {
+                renderFavorites();
+            }
+        }
+
+        function updateFavBadge() {
+            const badge = document.getElementById('fav-badge');
+            const favCount = appState.favorites.length;
+            if (favCount > 0) {
+                badge.innerText = favCount;
+                badge.classList.remove('hidden');
+                document.getElementById('btn-fav-deck').disabled = false;
+            } else {
+                badge.classList.add('hidden');
+                document.getElementById('btn-fav-deck').disabled = true;
+            }
+        }
+
+        // Study Deck Flashcards Initialization
+        function initFlashcardDeck(deckType = 'all') {
+            document.getElementById('flashcard-inner').classList.remove('card-flipped');
+
+            if (deckType === 'favorites') {
+                const favTerms = vocabularyData.filter(v => appState.favorites.includes(v.term));
+                appState.flashcardDeck = favTerms.length > 0 ? favTerms : [...vocabularyData];
+                document.getElementById('flashcard-deck-indicator').innerText = "LOCKED COORDINATES DECK";
+            } else {
+                appState.flashcardDeck = [...vocabularyData];
+                document.getElementById('flashcard-deck-indicator').innerText = "ALL TERMS DECK";
+            }
+
+            appState.currentFlashcardIndex = 0;
+            updateFlashcardDisplay();
+        }
+
+        function shuffleFlashcards() {
+            for (let i = appState.flashcardDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [appState.flashcardDeck[i], appState.flashcardDeck[j]] = [appState.flashcardDeck[j], appState.flashcardDeck[i]];
+            }
+            appState.currentFlashcardIndex = 0;
+            document.getElementById('flashcard-inner').classList.remove('card-flipped');
+            setTimeout(updateFlashcardDisplay, 150);
+            showToast("Navigation deck scrambled!", "shuffle");
+        }
+
+        function flipFlashcard() {
+            document.getElementById('flashcard-inner').classList.toggle('card-flipped');
+        }
+
+        function toggleFlippedClassDirect() {
+            flipFlashcard();
+        }
+
+        function navigateFlashcard(direction) {
+            const wasFlipped = document.getElementById('flashcard-inner').classList.contains('card-flipped');
+            document.getElementById('flashcard-inner').classList.remove('card-flipped');
+
+            const delay = wasFlipped ? 300 : 0;
+            
+            setTimeout(() => {
+                appState.currentFlashcardIndex += direction;
+                if (appState.currentFlashcardIndex < 0) {
+                    appState.currentFlashcardIndex = appState.flashcardDeck.length - 1;
+                } else if (appState.currentFlashcardIndex >= appState.flashcardDeck.length) {
+                    appState.currentFlashcardIndex = 0;
+                }
+                updateFlashcardDisplay();
+            }, delay);
+        }
+
+        function updateFlashcardDisplay() {
+            if (appState.flashcardDeck.length === 0) return;
+            const currentItem = appState.flashcardDeck[appState.currentFlashcardIndex];
+            
+            // Set up transition of image loading
+            const imageElement = document.getElementById('flashcard-front-image');
+            if (imageElement) {
+                imageElement.classList.add('opacity-0');
+                // Use fallback galaxy image if no specific image is provided
+                imageElement.src = currentItem.img || "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=600&q=80";
+            }
+
+            document.getElementById('flashcard-front-term').innerText = currentItem.term;
+            document.getElementById('flashcard-front-category').innerText = currentItem.category;
+            document.getElementById('flashcard-back-definition').innerText = currentItem.definition;
+
+            const currentNum = appState.currentFlashcardIndex + 1;
+            const totalNum = appState.flashcardDeck.length;
+            document.getElementById('flashcard-progress-text').innerText = `${currentNum} / ${totalNum}`;
+            
+            const progressPercent = (currentNum / totalNum) * 100;
+            document.getElementById('flashcard-progress-bar').style.width = `${progressPercent}%`;
+
+            const isFav = appState.favorites.includes(currentItem.term);
+            const favBtn = document.getElementById('flashcard-fav-btn');
+            favBtn.innerHTML = `
+                <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-purple-400 text-purple-400' : ''}"></i>
+                ${isFav ? 'Coordinate Locked' : 'Lock Coordinate'}
+            `;
+
+            lucide.createIcons();
+        }
+
+        function toggleFavoriteCurrentFlashcard() {
+            const currentItem = appState.flashcardDeck[appState.currentFlashcardIndex];
+            toggleFavorite(null, currentItem.term);
+            updateFlashcardDisplay();
+        }
+
+        function startFavoritesFlashcardDeck() {
+            navigateTo('flashcards');
+            initFlashcardDeck('favorites');
+        }
+
+        // Render locked coordinates grid view
+        function renderFavorites() {
+            const favGrid = document.getElementById('favorites-grid');
+            const favEmpty = document.getElementById('favorites-empty-state');
+            if (!favGrid) return;
+            favGrid.innerHTML = '';
+
+            const favItems = vocabularyData.filter(v => appState.favorites.includes(v.term));
+            document.getElementById('favs-counter-text').innerText = `${favItems.length} Locked Coordinates`;
+
+            if (favItems.length === 0) {
+                favEmpty.classList.remove('hidden');
+                favGrid.classList.add('hidden');
+                return;
+            }
+
+            favEmpty.classList.add('hidden');
+            favGrid.classList.remove('hidden');
+
+            favItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "glass-panel p-5 rounded-2xl flex flex-col justify-between hover:border-cyan-400/40 hover:-translate-y-1 transition-all duration-300 glow-purple group cursor-pointer";
+                card.onclick = () => {
+                    navigateTo('map');
+                    selectMapNode(item);
+                };
+
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-cyan-400 bg-slate-950 px-2 py-0.5 rounded border border-cyan-500/10">${item.category}</span>
+                            <button onclick="toggleFavorite(event, '${item.term}')" class="text-cyan-400 hover:text-slate-400 transition-all p-1 hover:scale-110 cursor-pointer">
+                                <i data-lucide="star" class="w-4.5 h-4.5 fill-purple-400"></i>
+                            </button>
+                        </div>
+                        <h4 class="font-cosmic text-xl font-extrabold text-cyan-300 group-hover:text-cyan-200 transition-all tracking-wide">
+                            ${item.term}
+                        </h4>
+                        <p class="text-xs text-slate-300 leading-relaxed line-clamp-3">
+                            ${item.definition}
+                        </p>
+                    </div>
+                    <div class="pt-4 border-t border-indigo-500/10 mt-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400 group-hover:text-cyan-400/80 transition-all">
+                        <span>Plot map vector</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                `;
+
+                favGrid.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Reset Quiz state
+        function resetQuizToStart() {
+            document.getElementById('quiz-start-panel').classList.remove('hidden');
+            document.getElementById('quiz-active-panel').classList.add('hidden');
+            document.getElementById('quiz-results-panel').classList.add('hidden');
+        }
+
+        function startQuiz() {
+            appState.quiz.active = true;
+            appState.quiz.score = 0;
+            appState.quiz.currentQuestionIndex = 0;
+            appState.quiz.answered = false;
+            appState.quiz.selectedAnswer = null;
+            appState.quiz.attempts = 0;
+
+            const shuffledTerms = [...vocabularyData].sort(() => 0.5 - Math.random());
+            appState.quiz.questions = shuffledTerms.slice(0, 10).map(correctItem => {
+                const distractors = [...vocabularyData]
+                    .filter(v => v.term !== correctItem.term)
+                    .sort(() => 0.5 - Math.random())
+                    .slice(0, 3)
+                    .map(v => v.term);
+                
+                const options = [correctItem.term, ...distractors].sort(() => 0.5 - Math.random());
+
+                return {
+                    questionItem: correctItem,
+                    options: options,
+                    correctAnswer: correctItem.term
+                };
+            });
+
+            document.getElementById('quiz-start-panel').classList.add('hidden');
+            document.getElementById('quiz-results-panel').classList.add('hidden');
+            document.getElementById('quiz-active-panel').classList.remove('hidden');
+
+            loadQuizQuestion();
+            showToast("Navigation trials initialized!", "sparkles");
+        }
+
+        function loadQuizQuestion() {
+            const quizState = appState.quiz;
+            const currentQ = quizState.questions[quizState.currentQuestionIndex];
+            quizState.answered = false;
+            quizState.selectedAnswer = null;
+            quizState.attempts = 0;
+
+            document.getElementById('quiz-question-counter').innerText = `QUESTION ${quizState.currentQuestionIndex + 1} OF 10`;
+            document.getElementById('quiz-score').innerText = `Score: ${quizState.score}`;
+            document.getElementById('quiz-definition-prompt').innerText = `"${currentQ.questionItem.definition}"`;
+            
+            const progressPercent = ((quizState.currentQuestionIndex + 1) / 10) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = '';
+
+            currentQ.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl bg-slate-950/80 border border-indigo-500/20 hover:border-cyan-400/40 hover:bg-slate-900/50 text-slate-200 font-semibold text-sm transition-all duration-200 cursor-pointer flex justify-between items-center";
+                btn.onclick = () => selectQuizAnswer(opt, btn);
+                btn.innerHTML = `
+                    <span>${opt}</span>
+                    <i class="quiz-check-icon hidden text-slate-400"></i>
+                `;
+                container.appendChild(btn);
+            });
+
+            document.getElementById('quiz-next-btn').disabled = true;
+            document.getElementById('quiz-feedback-banner').className = "hidden p-4 rounded-xl text-center font-semibold text-sm transition-all animate-bounce";
+        }
+
+        function selectQuizAnswer(selectedOption, clickedBtn) {
+            const quizState = appState.quiz;
+            if (quizState.answered) return;
+            if (clickedBtn.classList.contains('quiz-opt-disabled')) return;
+
+            const currentQ = quizState.questions[quizState.currentQuestionIndex];
+            const isCorrect = selectedOption === currentQ.correctAnswer;
+
+            if (isCorrect) {
+                quizState.answered = true;
+                if (quizState.attempts === 0) {
+                    quizState.score += 1;
+                } else {
+                    quizState.score += 0.5;
+                }
+                document.getElementById('quiz-score').innerText = `Score: ${quizState.score}`;
+                
+                const optionButtons = document.getElementById('quiz-options-container').querySelectorAll('button');
+                optionButtons.forEach(btn => {
+                    const text = btn.querySelector('span').innerText;
+                    const checkIcon = btn.querySelector('.quiz-check-icon');
+                    checkIcon.classList.remove('hidden');
+
+                    if (text === currentQ.correctAnswer) {
+                        btn.className = "w-full text-left p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/80 text-emerald-300 font-bold text-sm transition-all flex justify-between items-center";
+                        checkIcon.setAttribute('data-lucide', 'check-circle');
+                        checkIcon.classList.add('text-emerald-400');
+                    } else {
+                        btn.className = "w-full text-left p-4 rounded-xl bg-slate-950/10 border border-indigo-500/10 text-slate-500 text-sm transition-all flex justify-between items-center opacity-60";
+                        checkIcon.classList.add('hidden');
+                    }
+                });
+
+                triggerQuizFeedback(true, quizState.attempts);
+                playCorrectSound();
+                document.getElementById('quiz-next-btn').disabled = false;
+                lucide.createIcons();
+
+            } else {
+                if (quizState.attempts === 0) {
+                    // First incorrect response -> Grant second attempt
+                    quizState.attempts = 1;
+                    
+                    clickedBtn.className = "w-full text-left p-4 rounded-xl bg-rose-950/20 border border-rose-500/40 text-rose-300/70 font-semibold text-sm transition-all flex justify-between items-center opacity-50 quiz-opt-disabled cursor-not-allowed";
+                    const checkIcon = clickedBtn.querySelector('.quiz-check-icon');
+                    checkIcon.classList.remove('hidden');
+                    checkIcon.setAttribute('data-lucide', 'alert-circle');
+                    checkIcon.classList.add('text-rose-400');
+                    
+                    triggerQuizFeedback(false, 1);
+                    playIncorrectFirstTrySound();
+                    lucide.createIcons();
+                } else {
+                    // Second incorrect response -> Lock query
+                    quizState.answered = true;
+                    
+                    const optionButtons = document.getElementById('quiz-options-container').querySelectorAll('button');
+                    optionButtons.forEach(btn => {
+                        const text = btn.querySelector('span').innerText;
+                        const checkIcon = btn.querySelector('.quiz-check-icon');
+                        checkIcon.classList.remove('hidden');
+
+                        if (text === currentQ.correctAnswer) {
+                            btn.className = "w-full text-left p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/80 text-emerald-300 font-bold text-sm transition-all flex justify-between items-center";
+                            checkIcon.setAttribute('data-lucide', 'check-circle');
+                            checkIcon.classList.add('text-emerald-400');
+                        } else if (text === selectedOption) {
+                            btn.className = "w-full text-left p-4 rounded-xl bg-rose-950/40 border border-rose-500/80 text-rose-300 font-bold text-sm transition-all flex justify-between items-center";
+                            checkIcon.setAttribute('data-lucide', 'x-circle');
+                            checkIcon.classList.add('text-rose-400');
+                        } else {
+                            btn.className = "w-full text-left p-4 rounded-xl bg-slate-950/10 border border-indigo-500/10 text-slate-500 text-sm transition-all flex justify-between items-center opacity-60";
+                            checkIcon.classList.add('hidden');
+                        }
+                    });
+
+                    triggerQuizFeedback(false, 2);
+                    playIncorrectFinalSound();
+                    document.getElementById('quiz-next-btn').disabled = false;
+                    lucide.createIcons();
+                }
+            }
+        }
+
+        function triggerQuizFeedback(isCorrect, attempts) {
+            const banner = document.getElementById('quiz-feedback-banner');
+            banner.classList.remove('hidden');
+            if (isCorrect) {
+                if (attempts === 0) {
+                    banner.innerText = "★ Vector Matched! Correct on first scan (+1.0 Net Score)";
+                    banner.className = "p-4 rounded-xl text-center font-semibold text-sm transition-all bg-emerald-500/15 text-emerald-400 border border-emerald-500/30";
+                } else {
+                    banner.innerText = "☉ Secondary Sweep Matched! (+0.5 Net Score)";
+                    banner.className = "p-4 rounded-xl text-center font-semibold text-sm transition-all bg-cyan-500/15 text-cyan-300 border border-cyan-500/30";
+                }
+            } else {
+                if (attempts === 1) {
+                    banner.innerText = "☿ Telemetry Offset! That's incorrect. Modifying scans, try one more attempt.";
+                    banner.className = "p-4 rounded-xl text-center font-semibold text-sm transition-all bg-amber-500/15 text-amber-300 border border-amber-500/30";
+                } else {
+                    banner.innerText = "♆ Coordinates Locked Out! Check correct vector highlight below.";
+                    banner.className = "p-4 rounded-xl text-center font-semibold text-sm transition-all bg-rose-500/15 text-rose-400 border border-rose-500/30";
+                }
+            }
+        }
+
+        function nextQuizQuestion() {
+            const quizState = appState.quiz;
+            quizState.currentQuestionIndex++;
+
+            if (quizState.currentQuestionIndex < 10) {
+                loadQuizQuestion();
+            } else {
+                showQuizResults();
+            }
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-active-panel').classList.add('hidden');
+            const resultsPanel = document.getElementById('quiz-results-panel');
+            resultsPanel.classList.remove('hidden');
+
+            const score = appState.quiz.score;
+            const percent = (score / 10) * 100;
+            document.getElementById('quiz-final-score-percent').innerText = `${percent}%`;
+            document.getElementById('quiz-correct-count').innerText = `${score} / 10`;
+
+            let rank = "";
+            let msg = "";
+            let stars = "";
+
+            if (score === 10) {
+                rank = "Grand Cosmologist";
+                msg = "Flawless physics insight! The geometry of gravitational systems and quantum thresholds hold no mysteries for you.";
+                stars = "★★★★★";
+            } else if (score >= 7) {
+                rank = "Stellar Explorer";
+                msg = "Outstanding! Your telemetry navigation calculations are remarkably precise. You pilot the galaxy with profound ease.";
+                stars = "★★★★☆";
+            } else if (score >= 4) {
+                rank = "System Navigator";
+                msg = "A decent telemetry run. Keep revising the coordinate cards to increase scanning recall and lock in those numbers.";
+                stars = "★★★☆☆";
+            } else {
+                rank = "Orbital Cadet";
+                msg = "Every expert pilot began grounded on home soils. Review the Space Navigation map indexes and bookmark terms for focused diagnostics.";
+                stars = "★☆☆☆☆";
+            }
+
+            document.getElementById('quiz-rank').innerText = rank;
+            document.getElementById('quiz-eval-message').innerText = msg;
+            document.getElementById('quiz-stars-earned').innerText = stars;
+        }
+
+        // Native Web Audio Synthesizers (zero external assets needed)
+        function playCorrectSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                // Perfect fourths/fifths arpeggio
+                const freqs = [587.33, 783.99, 880.00, 1174.66]; // D5, G5, A5, D6
+                freqs.forEach((f, index) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + index * 0.06);
+                    
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.05, now + index * 0.06 + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.06 + 0.4);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + index * 0.06);
+                    osc.stop(now + index * 0.06 + 0.5);
+                });
+            } catch(e) {}
+        }
+
+        function playIncorrectFirstTrySound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.linearRampToValueAtTime(180, now + 0.3);
+                
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } catch(e) {}
+        }
+
+        function playIncorrectFinalSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                
+                [110, 115].forEach(f => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(f, now);
+                    
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                    
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(300, now);
+                    
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                });
+            } catch(e) {}
+        }
+
+        function playChimeSound(frequency) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (!audioCtx) return;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.2);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.2);
+            } catch (err) {
+                // Autoplay restrictions guard
+            }
+        }
+
+        function clearAllFavorites() {
+            if (appState.favorites.length === 0) return;
+            appState.favorites = [];
+            localStorage.setItem('stellar_favorites', JSON.stringify(appState.favorites));
+            updateFavBadge();
+            renderFavorites();
+            showToast("Coordinate archives purged.", "trash");
+        }
+
+        // Dynamic status notifications
+        function showToast(message, iconName = 'sparkles') {
+            const toast = document.getElementById('toast-notif');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            toastIcon.setAttribute('data-lucide', iconName);
+            lucide.createIcons();
+
+            toast.className = "fixed bottom-6 right-6 z-50 glass-panel-heavy border-cyan-400/30 px-5 py-3 rounded-2xl flex items-center gap-3 shadow-2xl transform translate-y-0 opacity-100 transition-all duration-300 pointer-events-auto";
+
+            setTimeout(() => {
+                toast.className = "fixed bottom-6 right-6 z-50 glass-panel-heavy border-cyan-400/30 px-5 py-3 rounded-2xl flex items-center gap-3 shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none";
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
